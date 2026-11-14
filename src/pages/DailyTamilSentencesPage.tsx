@@ -18,6 +18,8 @@ import {
   Image as ImageIcon,
   Menu,
 } from "lucide-react";
+import { Lottie } from "lottie-react";
+import streakStarAnimation from "../assets/streak-star.json";
 import {
   getTodayTamilSentences,
   completeDailyReading,
@@ -61,6 +63,7 @@ export default function DailyTamilSentencesPage({ onOpenMenu }: DailyTamilSenten
   const [readWords, setReadWords] = useState<Set<number>>(new Set());
   const [completionResult, setCompletionResult] = useState<CompleteReadingResponse | null>(null);
   const [streakUpdated, setStreakUpdated] = useState(false);
+  const [showStreakModal, setShowStreakModal] = useState(false);
 
   // Today's storage keys based on date YYYY-MM-DD
   const todayKey = `tamil_daily_read_${new Date().toISOString().slice(0, 10)}`;
@@ -269,6 +272,7 @@ export default function DailyTamilSentencesPage({ onOpenMenu }: DailyTamilSenten
       completeDailyReading()
         .then((res) => {
           setCompletionResult(res);
+          setShowStreakModal(true);
         })
         .catch((e) => console.error("Streak sync error", e));
     }
@@ -407,6 +411,68 @@ export default function DailyTamilSentencesPage({ onOpenMenu }: DailyTamilSenten
             </button>
           </div>
         </div>
+
+        {/* 5-Day / Daily Streak Lottie Celebration Modal */}
+        {showStreakModal && completionResult && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
+            <div
+              className="relative w-full max-w-sm rounded-3xl p-6 sm:p-8 text-center shadow-2xl border"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+              }}
+            >
+              {/* Close Button */}
+              <button
+                onClick={() => setShowStreakModal(false)}
+                className="absolute top-4 right-4 p-2 rounded-full text-slate-400 hover:text-slate-600 transition"
+              >
+                <X size={20} />
+              </button>
+
+              {/* Lottie Animation */}
+              <div className="w-56 h-56 mx-auto -my-4 flex items-center justify-center">
+                <Lottie
+                  src={streakStarAnimation}
+                  loop={false}
+                  autoplay={true}
+                  className="w-full h-full"
+                />
+              </div>
+
+              {/* Dynamic Streak Badge from API */}
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-500 text-xs font-black uppercase tracking-wider mb-2">
+                <Flame className="w-4 h-4 fill-current animate-bounce" />
+                {completionResult.currentStreak} DAY STREAK!
+              </div>
+
+              <h3 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-100">
+                Incredible Work!
+              </h3>
+
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                You’ve finished reading today’s 5 words! Keep showing up every day to build a lasting learning habit.
+              </p>
+
+              {completionResult.pointsEarned > 0 && (
+                <div className="my-4 py-2 px-4 rounded-xl bg-amber-500 text-white font-black text-sm inline-flex items-center gap-1.5 shadow-md shadow-amber-500/20">
+                  <Trophy className="w-4 h-4" /> +{completionResult.pointsEarned} Points Added!
+                </div>
+              )}
+
+              <button
+                onClick={() => setShowStreakModal(false)}
+                style={{
+                  backgroundColor: "var(--btn-primary)",
+                  color: "var(--btn-text)",
+                }}
+                className="w-full mt-2 py-3 rounded-2xl font-bold text-sm shadow-md transition hover:opacity-95"
+              >
+                Continue Practising &rarr;
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Completion & Streak Award Ribbon */}
         {completionResult && (
