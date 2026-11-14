@@ -31,7 +31,6 @@ export async function requestAndRegisterFcmToken(): Promise<string | null> {
     const messaging = getFirebaseMessaging();
     if (!messaging) return null;
 
-    // Register service worker if needed
     let swRegistration: ServiceWorkerRegistration | undefined;
     if ("serviceWorker" in navigator) {
       swRegistration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");

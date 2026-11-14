@@ -427,81 +427,124 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
           </section>
         )}
 
-        {/* Quick Hub Navigation Cards */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div
-            onClick={() => navigate("/discover")}
-            className="p-6 rounded-3xl border transition-all hover:scale-[1.01] hover:shadow-lg cursor-pointer flex flex-col justify-between"
-            style={{
-              backgroundColor: "var(--surface)",
-              borderColor: "var(--border)",
-            }}
-          >
+        {/* NestBook 4 Pillars Navigation Cards */}
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
             <div>
-              <div
-                className="w-12 h-12 rounded-2xl flex items-center justify-center text-white mb-4 shadow-sm"
-                style={{ backgroundColor: "var(--btn-primary)" }}
-              >
-                <BookOpen className="w-6 h-6" />
-              </div>
-              <h3 className="font-bold text-lg">Public Domain Library</h3>
-              <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Browse our full collection of classic literature, search by title or author, and read non-copyright books.
+              <h2 className="text-xl font-black tracking-tight">Explore NestBook</h2>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                Learn concepts, practise with puzzles, and earn achievements.
               </p>
             </div>
-            <div className="pt-4 mt-4 border-t flex items-center justify-between text-xs font-bold" style={{ borderColor: "var(--border)", color: "var(--link)" }}>
-              <span>Browse Catalog ({books.length} Books)</span>
-              <span>&rarr;</span>
-            </div>
+
+            {/* Surprise Me Feature */}
+            <button
+              onClick={() => {
+                const activities = ["/daily-tamil", "/games", "/discover", "/daily-tech", "/challenge"];
+                const randomPick = activities[Math.floor(Math.random() * activities.length)];
+                navigate(randomPick);
+              }}
+              className="px-4 py-2 rounded-2xl text-xs font-bold border border-amber-400/40 bg-amber-400/10 text-amber-500 dark:text-amber-300 hover:bg-amber-400/20 transition flex items-center gap-1.5 shadow-xs"
+            >
+              <Sparkles className="w-4 h-4 text-amber-500 animate-spin" /> Surprise Me!
+            </button>
           </div>
 
-          <div
-            onClick={() => navigate("/games")}
-            className="p-6 rounded-3xl border transition-all hover:scale-[1.01] hover:shadow-lg cursor-pointer flex flex-col justify-between"
-            style={{
-              backgroundColor: "var(--surface)",
-              borderColor: "var(--border)",
-            }}
-          >
-            <div>
-              <div
-                className="w-12 h-12 rounded-2xl flex items-center justify-center text-white mb-4 shadow-sm bg-purple-600"
-              >
-                <Zap className="w-6 h-6" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            {/* 1. English Learning */}
+            <div
+              onClick={() => navigate("/daily-tamil")}
+              className="p-5 rounded-3xl border transition-all hover:scale-[1.01] hover:shadow-lg cursor-pointer flex flex-col justify-between"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+              }}
+            >
+              <div>
+                <div className="w-11 h-11 rounded-2xl flex items-center justify-center text-white mb-3 shadow-sm bg-blue-600">
+                  <Sparkles className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-base">English Learning</h3>
+                <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  Daily 5 Words, Word of the Day, bilingual sentences, and practical vocabulary.
+                </p>
               </div>
-              <h3 className="font-bold text-lg">Games & Puzzles</h3>
-              <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Sentence Builder, Guess the Word, Multi-Stage Word Search, and Tamil vocabulary matching.
-              </p>
+              <div className="pt-4 mt-3 border-t flex items-center justify-between text-xs font-bold text-blue-600 dark:text-blue-400" style={{ borderColor: "var(--border)" }}>
+                <span>Learn Today's Words</span>
+                <span>&rarr;</span>
+              </div>
             </div>
-            <div className="pt-4 mt-4 border-t flex items-center justify-between text-xs font-bold text-purple-600 dark:text-purple-400" style={{ borderColor: "var(--border)" }}>
-              <span>Play All 4 Activities</span>
-              <span>&rarr;</span>
-            </div>
-          </div>
 
-          <div
-            onClick={() => navigate("/my-library")}
-            className="p-6 rounded-3xl border transition-all hover:scale-[1.01] hover:shadow-lg cursor-pointer flex flex-col justify-between"
-            style={{
-              backgroundColor: "var(--surface)",
-              borderColor: "var(--border)",
-            }}
-          >
-            <div>
-              <div
-                className="w-12 h-12 rounded-2xl flex items-center justify-center text-white mb-4 shadow-sm bg-rose-500"
-              >
-                <Star className="w-6 h-6 fill-current" />
+            {/* 2. Games & Puzzles */}
+            <div
+              onClick={() => navigate("/games")}
+              className="p-5 rounded-3xl border transition-all hover:scale-[1.01] hover:shadow-lg cursor-pointer flex flex-col justify-between"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+              }}
+            >
+              <div>
+                <div className="w-11 h-11 rounded-2xl flex items-center justify-center text-white mb-3 shadow-sm bg-purple-600">
+                  <Zap className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-base">Games &amp; Puzzles</h3>
+                <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  Multi-stage Word Search, Sentence Builder, Word Scramble &amp; Guess the Word.
+                </p>
               </div>
-              <h3 className="font-bold text-lg">My Library</h3>
-              <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
-                Access all your saved favorite books and continue reading from your recent bookmark history.
-              </p>
+              <div className="pt-4 mt-3 border-t flex items-center justify-between text-xs font-bold text-purple-600 dark:text-purple-400" style={{ borderColor: "var(--border)" }}>
+                <span>Play &amp; Practice</span>
+                <span>&rarr;</span>
+              </div>
             </div>
-            <div className="pt-4 mt-4 border-t flex items-center justify-between text-xs font-bold text-rose-500" style={{ borderColor: "var(--border)" }}>
-              <span>View Favorites & History</span>
-              <span>&rarr;</span>
+
+            {/* 3. Public Domain Library */}
+            <div
+              onClick={() => navigate("/discover")}
+              className="p-5 rounded-3xl border transition-all hover:scale-[1.01] hover:shadow-lg cursor-pointer flex flex-col justify-between"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+              }}
+            >
+              <div>
+                <div className="w-11 h-11 rounded-2xl flex items-center justify-center text-white mb-3 shadow-sm bg-indigo-600">
+                  <BookOpen className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-base">Public Library</h3>
+                <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  Browse our complete catalog of classic literature and non-copyright books.
+                </p>
+              </div>
+              <div className="pt-4 mt-3 border-t flex items-center justify-between text-xs font-bold text-indigo-600 dark:text-indigo-400" style={{ borderColor: "var(--border)" }}>
+                <span>{books.length > 0 ? `${books.length} Books` : "Browse"}</span>
+                <span>&rarr;</span>
+              </div>
+            </div>
+
+            {/* 4. Achievements & Progress */}
+            <div
+              onClick={() => navigate("/leaderboard")}
+              className="p-5 rounded-3xl border transition-all hover:scale-[1.01] hover:shadow-lg cursor-pointer flex flex-col justify-between"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+              }}
+            >
+              <div>
+                <div className="w-11 h-11 rounded-2xl flex items-center justify-center text-white mb-3 shadow-sm bg-amber-500">
+                  <Award className="w-5 h-5" />
+                </div>
+                <h3 className="font-bold text-base">Achievements</h3>
+                <p className="text-xs mt-1 leading-relaxed" style={{ color: "var(--text-secondary)" }}>
+                  Check your XP rank, reading streak milestones, and unlockable badges.
+                </p>
+              </div>
+              <div className="pt-4 mt-3 border-t flex items-center justify-between text-xs font-bold text-amber-500" style={{ borderColor: "var(--border)" }}>
+                <span>View Leaderboard</span>
+                <span>&rarr;</span>
+              </div>
             </div>
           </div>
         </section>
