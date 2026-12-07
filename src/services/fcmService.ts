@@ -8,6 +8,11 @@ const FIREBASE_VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY as string | u
 
 let foregroundUnsubscribe: (() => void) | null = null;
 
+export interface PushSyncResult {
+  ok: boolean;
+  reason?: string;
+}
+
 /**
  * Returns the device FCM token from storage.
  */
@@ -16,29 +21,69 @@ export function getStoredFcmToken(): string | null {
 }
 
 /**
+ * Returns true if browser notification permission is granted and a token is already stored.
+ */
+export function isPushNotificationReady(): boolean {
+  if (typeof window === "undefined" || !("Notification" in window)) return false;
+  return Notification.permission === "granted" && Boolean(getStoredFcmToken());
+}
+
+/**
+ * Checks whether the current browser/origin supports Web Push (e.g., Mobile Chrome requires HTTPS).
+ */
+export function getPushSupportCheck(): { supported: boolean; reason?: string } {
+  if (typeof window === "undefined") {
+    return { supported: false, reason: "Push notifications are unavailable outside a browser." };
+  }
+  if (!window.isSecureContext) {
+    return {
+      supported: false,
+      reason: "Mobile Chrome requires HTTPS (or localhost) for push notifications. Plain HTTP URLs cannot register Service Workers.",
+    };
+  }
+  if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
+    return {
+      supported: false,
+      reason: "Push notifications are not supported in this browser. On iPhone/iPad, use Safari -> Share -> Add to Home Screen.",
+    };
+  }
+  if (Notification.permission === "denied") {
+    return {
+      supported: false,
+      reason: "Notifications are blocked in Chrome Site Settings. Tap the site icon in the address bar -> Permissions -> Notifications -> Allow.",
+    };
+  }
+  return { supported: true };
+}
+
+/**
  * Requests browser notification permission and retrieves a real FCM registration token via Firebase Web SDK.
  */
-export async function requestAndRegisterFcmToken(): Promise<string | null> {
-  if (typeof window === "undefined" || !("Notification" in window)) {
-    console.log("[FCM] Push notifications are not supported by this browser.");
-    return null;
+export async function requestAndRegisterFcmToken(): Promise<{ token: string | null; reason?: string }> {
+  const support = getPushSupportCheck();
+  if (!support.supported) {
+    console.log("[FCM]", support.reason);
+    return { token: null, reason: support.reason };
   }
 
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
-    console.log("[FCM] Notification permission was not granted:", permission);
-    return null;
+    const reason =
+      permission === "denied"
+        ? "Notifications were blocked. Enable them in Chrome Site Settings to receive alerts."
+        : "Notification permission prompt was dismissed.";
+    console.log("[FCM]", reason);
+    return { token: null, reason };
   }
 
   try {
     const messaging = getFirebaseMessaging();
-    if (!messaging) return null;
-
-    let swRegistration: ServiceWorkerRegistration | undefined;
-    if ("serviceWorker" in navigator) {
-      await navigator.serviceWorker.register("/firebase-messaging-sw.js");
-      swRegistration = await navigator.serviceWorker.ready;
+    if (!messaging) {
+      return { token: null, reason: "Firebase Messaging could not initialize in this browser." };
     }
+
+    await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+    const swRegistration = await navigator.serviceWorker.ready;
 
     const token = await getToken(messaging, {
       ...(FIREBASE_VAPID_KEY ? { vapidKey: FIREBASE_VAPID_KEY } : {}),
@@ -47,18 +92,22 @@ export async function requestAndRegisterFcmToken(): Promise<string | null> {
 
     if (token) {
       localStorage.setItem(FCM_TOKEN_STORAGE_KEY, token);
-      return token;
+      return { token };
     }
+    return { token: null, reason: "FCM returned an empty registration token." };
   } catch (err) {
+    const message = err instanceof Error ? err.message : String(err);
     console.warn("[FCM] Could not get FCM registration token from Firebase SDK:", err);
+    const cached = getStoredFcmToken();
+    return cached
+      ? { token: cached }
+      : { token: null, reason: `Could not register push subscription: ${message}` };
   }
-
-  return getStoredFcmToken();
 }
 
 /**
  * Listens for foreground FCM messages and displays them via ServiceWorkerRegistration.showNotification
- * (supported on both Desktop Chrome and Android Mobile Chrome).
+ * (supported on both Desktop Chrome and Android Mobile Chrome) and dispatches a UI event for an in-app toast.
  */
 export function initForegroundFcmListener(): () => void {
   if (foregroundUnsubscribe) {
@@ -71,13 +120,17 @@ export function initForegroundFcmListener(): () => void {
   }
 
   foregroundUnsubscribe = onMessage(messaging, async (payload) => {
-    window.dispatchEvent(new CustomEvent("fcm-notification-received", { detail: payload }));
+    const title = payload?.notification?.title || payload?.data?.title || "🎉 NestLearning Notification";
+    const body = payload?.notification?.body || payload?.data?.body || "";
+
+    window.dispatchEvent(
+      new CustomEvent("fcm-notification-received", {
+        detail: { title, body, payload },
+      })
+    );
 
     if (typeof window === "undefined" || !("Notification" in window)) return;
     if (Notification.permission !== "granted") return;
-
-    const title = payload?.notification?.title || "NestLearning Notification";
-    const body = payload?.notification?.body || "";
 
     try {
       if ("serviceWorker" in navigator) {
@@ -85,6 +138,8 @@ export function initForegroundFcmListener(): () => void {
         await reg.showNotification(title, {
           body,
           icon: "/favicon-novamind.png",
+          badge: "/favicon-novamind.png",
+          data: { url: "/notifications" },
         });
         return;
       }
@@ -98,28 +153,25 @@ export function initForegroundFcmListener(): () => void {
 }
 
 /**
- * Requests browser notification permission and syncs FCM token to backend only if authenticated and granted.
- * Called after login succeeds.
+ * Requests permission (call from a direct button tap on Mobile Chrome if needed) and saves the FCM token to the backend.
  */
-export async function syncFcmToken(
+export async function enablePushNotifications(
   userId: string,
   token?: string,
   authTokenOverride?: string
-): Promise<boolean> {
+): Promise<PushSyncResult> {
   const authToken = authTokenOverride || getLoggedInUser()?.token || "";
   if (!authToken) {
-    console.log("[FCM] Skipping FCM token sync: user is not authenticated yet.");
-    return false;
+    return { ok: false, reason: "You must be logged in first." };
   }
 
   let fcmToken = token;
   if (!fcmToken) {
-    fcmToken = (await requestAndRegisterFcmToken()) || undefined;
-  }
-
-  if (!fcmToken) {
-    console.log("[FCM] No valid registration token available to sync.");
-    return false;
+    const res = await requestAndRegisterFcmToken();
+    fcmToken = res.token || undefined;
+    if (!fcmToken) {
+      return { ok: false, reason: res.reason || "Failed to obtain push token." };
+    }
   }
 
   try {
@@ -135,11 +187,27 @@ export async function syncFcmToken(
       }),
     });
 
-    return response.ok;
+    if (!response.ok) {
+      return { ok: false, reason: `Server returned ${response.status} while saving push token.` };
+    }
+    window.dispatchEvent(new Event("fcm-token-synced"));
+    return { ok: true };
   } catch (err) {
     console.warn("[FCM] Failed to sync FCM token to backend:", err);
-    return false;
+    return { ok: false, reason: "Network error while saving push token." };
   }
+}
+
+/**
+ * Backward-compatible wrapper returning boolean.
+ */
+export async function syncFcmToken(
+  userId: string,
+  token?: string,
+  authTokenOverride?: string
+): Promise<boolean> {
+  const result = await enablePushNotifications(userId, token, authTokenOverride);
+  return result.ok;
 }
 
 /**

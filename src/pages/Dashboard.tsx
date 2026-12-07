@@ -12,6 +12,8 @@ import {
   recordSearchQuery,
 } from "../services/bookService";
 import { getUnreadNotificationCount } from "../services/notificationService";
+import { getLoggedInUser } from "../services/authServices";
+import { enablePushNotifications, isPushNotificationReady } from "../services/fcmService";
 import {
   getUserGamificationStats,
   type UserGamificationStats,
@@ -29,6 +31,23 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
   const [, setLoading] = useState(true);
   const [search, setSearch] = useState(urlSearch);
   const [unreadCount, setUnreadCount] = useState<number>(0);
+  const [pushReady, setPushReady] = useState<boolean>(() => isPushNotificationReady());
+  const [pushFeedback, setPushFeedback] = useState<string>("");
+  const [enablingPush, setEnablingPush] = useState<boolean>(false);
+
+  async function handleEnablePush() {
+    const user = getLoggedInUser();
+    if (!user?.userId) return;
+    setEnablingPush(true);
+    setPushFeedback("");
+    const result = await enablePushNotifications(user.userId, undefined, user.token);
+    setEnablingPush(false);
+    if (result.ok) {
+      setPushReady(true);
+    } else {
+      setPushFeedback(result.reason || "Could not enable push notifications.");
+    }
+  }
 
   // Gamification Stats
   const [gamification, setGamification] = useState<UserGamificationStats | null>(null);
@@ -83,9 +102,14 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
     const handleFcmReceived = () => {
       getUnreadNotificationCount().then(setUnreadCount).catch(() => {});
     };
+    const handleFcmSynced = () => {
+      setPushReady(isPushNotificationReady());
+    };
     window.addEventListener("fcm-notification-received", handleFcmReceived);
+    window.addEventListener("fcm-token-synced", handleFcmSynced);
     return () => {
       window.removeEventListener("fcm-notification-received", handleFcmReceived);
+      window.removeEventListener("fcm-token-synced", handleFcmSynced);
     };
   }, []);
 
@@ -162,6 +186,30 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
       </header>
 
       <div className="mx-auto max-w-7xl space-y-7 p-4 sm:p-8">
+        {!pushReady && (
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50/90 px-4 py-3 text-slate-900 shadow-xs">
+            <div className="flex items-start gap-2.5">
+              <Bell size={18} className="mt-0.5 shrink-0 text-indigo-600" />
+              <div>
+                <p className="text-sm font-bold text-slate-900">
+                  Enable browser push notifications
+                </p>
+                <p className="text-xs text-slate-600">
+                  {pushFeedback || "Tap Enable to receive welcome alerts, streaks, and updates on Mobile & Desktop Chrome."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              disabled={enablingPush}
+              className="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+            >
+              {enablingPush ? "Enabling..." : "Enable"}
+            </button>
+          </div>
+        )}
+
         {/* 1. STREAK STRIP matching SVG */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-4 sm:px-7 rounded-2xl bg-[#222D45] text-white shadow-md">
           <div className="flex flex-wrap items-center gap-6 sm:gap-8">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bell, CheckCheck, RefreshCw, Sparkles, UserPlus, Radio, ArrowLeft, Menu } from "lucide-react";
+import { Bell, CheckCheck, RefreshCw, Sparkles, UserPlus, Radio, ArrowLeft, Menu, BellRing } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
   getMyNotifications,
@@ -8,6 +8,7 @@ import {
   type AppNotification,
 } from "../services/notificationService";
 import { getLoggedInUser } from "../services/authServices";
+import { enablePushNotifications, isPushNotificationReady } from "../services/fcmService";
 
 interface NotificationsPageProps {
   onOpenMenu?: () => void;
@@ -22,6 +23,23 @@ export default function NotificationsPage({ onOpenMenu }: NotificationsPageProps
   const isAdmin = currentUser?.role?.toLowerCase() === "admin";
 
   const [activeTab, setActiveTab] = useState<"inbox" | "sent">("inbox");
+  const [pushReady, setPushReady] = useState<boolean>(() => isPushNotificationReady());
+  const [pushStatusMsg, setPushStatusMsg] = useState("");
+  const [enablingPush, setEnablingPush] = useState(false);
+
+  async function handleEnablePush() {
+    if (!currentUser?.userId) return;
+    setEnablingPush(true);
+    setPushStatusMsg("");
+    const result = await enablePushNotifications(currentUser.userId, undefined, currentUser.token);
+    setEnablingPush(false);
+    if (result.ok) {
+      setPushReady(true);
+      setPushStatusMsg("Push notifications enabled on this device!");
+    } else {
+      setPushStatusMsg(result.reason || "Could not enable push notifications.");
+    }
+  }
 
   async function loadData() {
     try {
@@ -42,6 +60,9 @@ export default function NotificationsPage({ onOpenMenu }: NotificationsPageProps
 
   useEffect(() => {
     loadData();
+    const handleFcmSynced = () => setPushReady(isPushNotificationReady());
+    window.addEventListener("fcm-token-synced", handleFcmSynced);
+    return () => window.removeEventListener("fcm-token-synced", handleFcmSynced);
   }, []);
 
   async function handleMarkRead(id: number) {
@@ -187,6 +208,47 @@ export default function NotificationsPage({ onOpenMenu }: NotificationsPageProps
             </button>
           </div>
         </div>
+
+        {/* Mobile Chrome / Device Push Permission Prompt */}
+        {!pushReady && (
+          <div
+            className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4"
+            style={{
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--border)",
+            }}
+          >
+            <div className="flex items-start gap-3">
+              <div className="rounded-xl bg-indigo-50 p-2 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                <BellRing size={18} />
+              </div>
+              <div>
+                <p className="text-sm font-bold">Enable Push Notifications on this device</p>
+                <p className="text-xs mt-0.5" style={{ color: "var(--text-secondary)" }}>
+                  {pushStatusMsg || "Tap Enable to allow push alerts directly in Mobile or Desktop Chrome."}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleEnablePush}
+              disabled={enablingPush}
+              className="shrink-0 rounded-xl px-4 py-2 text-xs font-semibold shadow-sm transition hover:opacity-90 disabled:opacity-50"
+              style={{
+                backgroundColor: "var(--btn-primary)",
+                color: "var(--btn-text)",
+              }}
+            >
+              {enablingPush ? "Enabling..." : "Enable Push"}
+            </button>
+          </div>
+        )}
+
+        {pushReady && pushStatusMsg && (
+          <div className="rounded-2xl bg-emerald-50 p-3 text-xs font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+            {pushStatusMsg}
+          </div>
+        )}
 
         {/* Admin Tabs: Segregate Inbox vs Sent Broadcasts */}
         {isAdmin && (
