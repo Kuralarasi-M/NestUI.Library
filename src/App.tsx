@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BrowserRouter,
   Routes,
@@ -15,6 +15,7 @@ import BookReaderPage from "./pages/BookReaderPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import AuthPage from "./pages/AuthPage";
 import { getLoggedInUser } from "./services/authServices";
+import { initForegroundFcmListener } from "./services/fcmService";
 
 function LibraryLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -145,6 +146,10 @@ function BookDetailsRoute() {
 }
 
 export default function App() {
+  useEffect(() => {
+    initForegroundFcmListener();
+  }, []);
+
   return (
     <BrowserRouter>
       <Routes>

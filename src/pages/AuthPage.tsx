@@ -36,20 +36,17 @@ export default function AuthPage() {
           setError(res.message || "Registration failed.");
         } else {
           setSuccessMsg("Account created! Please log in.");
-          if (res.userId) {
-            syncFcmToken(res.userId).catch(() => {});
-          }
           setIsRegister(false);
           setPassword("");
         }
       } else {
         const res = await loginUser({ email, password });
-        if (res.isSucess === false || res.success === false) {
+        if (res.isSucess === false || res.success === false || !res.token) {
           setError(res.message || "Invalid credentials.");
         } else {
           saveLoggedInUser(res);
           if (res.userId) {
-            syncFcmToken(res.userId).catch(() => {});
+            syncFcmToken(res.userId, undefined, res.token).catch(() => {});
           }
           navigate("/");
         }

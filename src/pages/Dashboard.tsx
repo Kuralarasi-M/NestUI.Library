@@ -79,6 +79,14 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
     }
 
     loadData();
+
+    const handleFcmReceived = () => {
+      getUnreadNotificationCount().then(setUnreadCount).catch(() => {});
+    };
+    window.addEventListener("fcm-notification-received", handleFcmReceived);
+    return () => {
+      window.removeEventListener("fcm-notification-received", handleFcmReceived);
+    };
   }, []);
 
   function handleSearchSubmit(e: React.FormEvent) {
