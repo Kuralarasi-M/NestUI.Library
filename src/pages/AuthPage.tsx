@@ -45,6 +45,16 @@ export default function AuthPage() {
           setError(res.message || "Invalid credentials.");
         } else {
           saveLoggedInUser(res);
+          if (res.welcomeTitle || res.welcomeMessage) {
+            window.dispatchEvent(
+              new CustomEvent("fcm-notification-received", {
+                detail: {
+                  title: res.welcomeTitle || "🎉 Welcome to NestLearning!",
+                  body: res.welcomeMessage || "",
+                },
+              })
+            );
+          }
           if (res.userId) {
             syncFcmToken(res.userId, undefined, res.token).catch(() => {});
           }

@@ -10,22 +10,31 @@ import {
 
 import Sidebar from "./components/SideBar";
 import Dashboard from "./pages/Dashboard";
-import BookDetailsPage from "./pages/BookDetailsPage";
-import BookReaderPage from "./pages/BookReaderPage";
+import DailyWordsPage from "./pages/DailyWordsPage";
+import IdiomsPage from "./pages/IdiomsPage";
+import LettersPage from "./pages/LettersPage";
+import WordGamesPage from "./pages/WordGamesPage";
+import DailyKnowledgePage from "./pages/DailyKnowledgePage";
+import ProgressPage from "./pages/ProgressPage";
+import ProfilePage from "./pages/ProfilePage";
+import NotificationsPage from "./pages/NotificationsPage";
+import AdminStudioPage from "./pages/AdminStudioPage";
 import NotFoundPage from "./pages/NotFoundPage";
 import AuthPage from "./pages/AuthPage";
 import { getLoggedInUser } from "./services/authServices";
 import { initForegroundFcmListener } from "./services/fcmService";
 
-function LibraryLayout() {
+function AppLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const user = getLoggedInUser();
+  if (!user) {
+    return <Navigate to="/login" replace />;
+  }
 
   return (
     <>
-      <Sidebar
-        open={sidebarOpen}
-        onClose={() => setSidebarOpen(false)}
-      />
+      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
       <div className="lg:ml-64">
         <Outlet context={{ onOpenMenu: () => setSidebarOpen(true) }} />
       </div>
@@ -33,117 +42,24 @@ function LibraryLayout() {
   );
 }
 
-function DashboardRoute() {
-  const { onOpenMenu } = useOutletContext<{
-    onOpenMenu: () => void;
-  }>();
-
-  const user = getLoggedInUser();
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <Dashboard onOpenMenu={onOpenMenu} />;
+function withMenu(Component: React.ComponentType<{ onOpenMenu: () => void }>) {
+  return function WrappedRoute() {
+    const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
+    return <Component onOpenMenu={onOpenMenu} />;
+  };
 }
 
-function NotFoundRoute() {
-  const { onOpenMenu } = useOutletContext<{
-    onOpenMenu: () => void;
-  }>();
-
-  return <NotFoundPage onOpenMenu={onOpenMenu} />;
-}
-
-import FavoritesPage from "./pages/FavoritesPage";
-import HistoryPage from "./pages/HistoryPage";
-import SearchHistoryPage from "./pages/SearchHistoryPage";
-import DiscoverPage from "./pages/DiscoverPage";
-import LanguageBooksPage from "./pages/LanguageBooksPage";
-import NotificationsPage from "./pages/NotificationsPage";
-import SendNotificationPage from "./pages/SendNotificationPage";
-import LeaderboardPage from "./pages/LeaderboardPage";
-import RandomChallengePage from "./pages/RandomChallengePage";
-import DailyTamilSentencesPage from "./pages/DailyTamilSentencesPage";
-import DailyTechBytesPage from "./pages/DailyTechBytesPage";
-
-function LeaderboardRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <LeaderboardPage onOpenMenu={onOpenMenu} />;
-}
-
-function ChallengeRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <RandomChallengePage onOpenMenu={onOpenMenu} />;
-}
-
-function DailyTamilRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <DailyTamilSentencesPage onOpenMenu={onOpenMenu} />;
-}
-
-function DailyTechBytesRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <DailyTechBytesPage onOpenMenu={onOpenMenu} />;
-}
-
-import WordGamesPage from "./pages/WordGamesPage";
-import GamesHubPage from "./pages/GamesHubPage";
-import MyLibraryPage from "./pages/MyLibraryPage";
-
-function WordGamesRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <WordGamesPage onOpenMenu={onOpenMenu} />;
-}
-
-function GamesHubRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <GamesHubPage onOpenMenu={onOpenMenu} />;
-}
-
-function MyLibraryRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <MyLibraryPage onOpenMenu={onOpenMenu} />;
-}
-
-function DiscoverRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <DiscoverPage onOpenMenu={onOpenMenu} />;
-}
-
-function FavoritesRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <FavoritesPage onOpenMenu={onOpenMenu} />;
-}
-
-function HistoryRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <HistoryPage onOpenMenu={onOpenMenu} />;
-}
-
-function SearchHistoryRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <SearchHistoryPage onOpenMenu={onOpenMenu} />;
-}
-
-function NotificationsRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <NotificationsPage onOpenMenu={onOpenMenu} />;
-}
-
-function SendNotificationRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <SendNotificationPage onOpenMenu={onOpenMenu} />;
-}
-
-function LanguageBooksRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <LanguageBooksPage onOpenMenu={onOpenMenu} />;
-}
-
-function BookDetailsRoute() {
-  const { onOpenMenu } = useOutletContext<{ onOpenMenu: () => void }>();
-  return <BookDetailsPage onOpenMenu={onOpenMenu} />;
-}
+const DashboardRoute = withMenu(Dashboard);
+const DailyWordsRoute = withMenu(DailyWordsPage);
+const IdiomsRoute = withMenu(IdiomsPage);
+const LettersRoute = withMenu(LettersPage);
+const GamesRoute = withMenu(WordGamesPage);
+const KnowledgeRoute = withMenu(DailyKnowledgePage);
+const ProgressRoute = withMenu(ProgressPage);
+const ProfileRoute = withMenu(ProfilePage);
+const NotificationsRoute = withMenu(NotificationsPage);
+const AdminRoute = withMenu(AdminStudioPage);
+const NotFoundRoute = withMenu(NotFoundPage);
 
 export default function App() {
   const [pushToast, setPushToast] = useState<{ title: string; body: string } | null>(null);
@@ -155,10 +71,8 @@ export default function App() {
     const onFcmMessage = (event: Event) => {
       const detail = (event as CustomEvent<{ title?: string; body?: string }>).detail;
       if (!detail?.title && !detail?.body) return;
-      setPushToast({
-        title: detail.title || "Notification",
-        body: detail.body || "",
-      });
+
+      setPushToast({ title: detail.title || "Notification", body: detail.body || "" });
       if (hideTimer) window.clearTimeout(hideTimer);
       hideTimer = window.setTimeout(() => setPushToast(null), 8000);
     };
@@ -194,33 +108,21 @@ export default function App() {
         </div>
       )}
       <Routes>
-        {/* Authentication page */}
         <Route path="/login" element={<AuthPage />} />
 
-        {/* Pages with the regular sidebar */}
-        <Route element={<LibraryLayout />}>
+        <Route element={<AppLayout />}>
           <Route path="/" element={<DashboardRoute />} />
-          <Route path="/discover" element={<DiscoverRoute />} />
-          <Route path="/games" element={<GamesHubRoute />} />
-          <Route path="/word-games" element={<WordGamesRoute />} />
-          <Route path="/daily-tech" element={<DailyTechBytesRoute />} />
-          <Route path="/daily-read-quiz" element={<DailyTechBytesRoute />} />
-          <Route path="/daily-tamil" element={<DailyTamilRoute />} />
-          <Route path="/challenge" element={<ChallengeRoute />} />
-          <Route path="/leaderboard" element={<LeaderboardRoute />} />
-          <Route path="/my-library" element={<MyLibraryRoute />} />
-          <Route path="/favorites" element={<FavoritesRoute />} />
-          <Route path="/history" element={<HistoryRoute />} />
-          <Route path="/search-history" element={<SearchHistoryRoute />} />
+          <Route path="/daily-words" element={<DailyWordsRoute />} />
+          <Route path="/idioms" element={<IdiomsRoute />} />
+          <Route path="/letters" element={<LettersRoute />} />
+          <Route path="/games" element={<GamesRoute />} />
+          <Route path="/knowledge" element={<KnowledgeRoute />} />
+          <Route path="/progress" element={<ProgressRoute />} />
+          <Route path="/profile" element={<ProfileRoute />} />
           <Route path="/notifications" element={<NotificationsRoute />} />
-          <Route path="/admin/broadcast" element={<SendNotificationRoute />} />
-          <Route path="/languages" element={<LanguageBooksRoute />} />
-          <Route path="/books/:gutendexId" element={<BookDetailsRoute />} />
+          <Route path="/admin" element={<AdminRoute />} />
           <Route path="*" element={<NotFoundRoute />} />
         </Route>
-
-        {/* Immersive reader without the dashboard sidebar */}
-        <Route path="/read/:gutendexId" element={<BookReaderPage />} />
       </Routes>
     </BrowserRouter>
   );

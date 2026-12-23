@@ -1,20 +1,18 @@
 import {
-  BookOpen,
   LayoutDashboard,
-  X,
+  BookOpen,
+  MessageSquareQuote,
+  Gamepad2,
+  Lightbulb,
+  Trophy,
+  User as UserIcon,
+  Bell,
+  Shield,
   LogIn,
   LogOut,
-  Trophy,
-  Gamepad2,
-  Bookmark,
-  Bell,
-  Cpu,
-  GraduationCap,
-  Sparkles,
-  Shield,
-  ChevronDown,
+  X,
 } from "lucide-react";
-import { NavLink, useNavigate, useLocation } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { getLoggedInUser, logoutUser, type LoginResponse } from "../services/authServices";
 import { removeFcmToken } from "../services/fcmService";
@@ -24,13 +22,20 @@ interface SidebarProps {
   onClose: () => void;
 }
 
+const navItems = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
+  { to: "/daily-words", label: "Daily Words", icon: BookOpen },
+  { to: "/idioms", label: "Idioms & Phrases", icon: MessageSquareQuote },
+  { to: "/games", label: "Games", icon: Gamepad2 },
+  { to: "/knowledge", label: "Daily Knowledge", icon: Lightbulb },
+  { to: "/progress", label: "My Progress", icon: Trophy },
+  { to: "/profile", label: "Profile", icon: UserIcon },
+  { to: "/notifications", label: "Notifications", icon: Bell },
+];
+
 export default function Sidebar({ open, onClose }: SidebarProps) {
   const [currentUser, setCurrentUser] = useState<LoginResponse | null>(getLoggedInUser);
-  const [learningOpen, setLearningOpen] = useState(true);
-  const [gamesOpen, setGamesOpen] = useState(true);
-
   const navigate = useNavigate();
-  const location = useLocation();
 
   useEffect(() => {
     setCurrentUser(getLoggedInUser());
@@ -58,23 +63,22 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col
-          border-r p-5 transition-transform duration-300 overflow-y-auto
-          ${open ? "translate-x-0" : "-translate-x-full"}
-          lg:translate-x-0`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col border-r p-5 transition-transform duration-300 overflow-y-auto ${
+          open ? "translate-x-0" : "-translate-x-full"
+        } lg:translate-x-0`}
         style={{
-          backgroundColor: "#FFFFFF",
-          borderColor: "#E4EAF3",
-          color: "#34415D",
+          backgroundColor: "var(--surface)",
+          borderColor: "var(--border)",
+          color: "var(--text-primary)",
         }}
       >
         {/* Brand Header */}
         <div className="mb-7 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center border-2 border-cyan-400/80 shadow-sm bg-sky-50 shrink-0">
+            <div className="w-11 h-11 rounded-full overflow-hidden flex items-center justify-center border-2 border-indigo-400/70 shadow-sm bg-indigo-50 shrink-0">
               <img
                 src="/novamind-logo.png"
-                alt="NestBook"
+                alt="Nest Mind"
                 className="w-full h-full object-cover scale-105"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).src = "/mind web.png";
@@ -82,11 +86,11 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
               />
             </div>
             <div className="flex flex-col leading-tight">
-              <span className="text-xl font-extrabold tracking-tight text-blue-700">
-                NestBook
+              <span className="text-xl font-extrabold tracking-tight text-indigo-600 dark:text-indigo-400">
+                Nest Mind
               </span>
               <span className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-                LEARNING &amp; GAMES
+                DAILY LEARNING
               </span>
             </div>
           </div>
@@ -94,325 +98,76 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
           <button
             onClick={onClose}
             aria-label="Close menu"
-            className="rounded-lg p-2 hover:bg-slate-100 transition lg:hidden text-slate-500"
+            className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-800 transition lg:hidden text-slate-500"
           >
             <X size={20} />
           </button>
         </div>
 
-        {/* Navigation Sections */}
-        <div className="space-y-6">
-          {/* SECTION: MAIN */}
-          <div>
-            <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              MAIN
-            </p>
-            <nav className="space-y-1">
+        {/* Navigation */}
+        <nav className="space-y-1 flex-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            return (
               <NavLink
-                to="/"
-                end
+                key={item.to}
+                to={item.to}
+                end={item.end}
                 onClick={onClose}
                 className={({ isActive }) =>
-                  `flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                  `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
                     isActive
-                      ? "bg-blue-600 text-white shadow-sm"
-                      : "text-slate-700 hover:bg-slate-100"
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
                   }`
                 }
               >
-                <div className="flex items-center gap-3">
-                  <LayoutDashboard size={18} />
-                  <span>Dashboard</span>
-                </div>
+                <Icon size={18} />
+                <span>{item.label}</span>
               </NavLink>
+            );
+          })}
 
-              <NavLink
-                to="/discover"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-blue-600 text-white font-semibold"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
-              >
-                <div className="flex items-center gap-3">
-                  <BookOpen size={18} />
-                  <span>Browse Books</span>
-                </div>
-              </NavLink>
-
-              <NavLink
-                to="/daily-tech"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-blue-600 text-white font-semibold"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
-              >
-                <div className="flex items-center gap-3">
-                  <Cpu size={18} />
-                  <span>Latest Tech Updates</span>
-                </div>
-                <span className="text-[10px] px-1.5 py-0.5 rounded-md font-bold uppercase bg-sky-100 text-sky-700">
-                  New
-                </span>
-              </NavLink>
-            </nav>
-          </div>
-
-          {/* SECTION: LEARNING & PRACTICE */}
-          <div>
-            <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              LEARNING &amp; PRACTICE
-            </p>
-            <div className="space-y-1">
-              {/* English Learning dropdown */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setLearningOpen(!learningOpen)}
-                  className="w-full flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition"
-                >
-                  <div className="flex items-center gap-3">
-                    <GraduationCap size={18} />
-                    <span>English Learning</span>
-                  </div>
-                  <ChevronDown
-                    size={16}
-                    className={`transition-transform text-slate-400 ${learningOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                {learningOpen && (
-                  <div className="pl-9 pr-2 py-1 space-y-1">
-                    <NavLink
-                      to="/daily-tamil"
-                      onClick={onClose}
-                      className={({ isActive }) =>
-                        `block py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${
-                          isActive
-                            ? "bg-blue-50 text-blue-700 font-bold"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`
-                      }
-                    >
-                      • Daily 5 Words
-                    </NavLink>
-                    <NavLink
-                      to="/daily-tamil?tab=match"
-                      onClick={onClose}
-                      className="block py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition"
-                    >
-                      • Idioms &amp; Phrases
-                    </NavLink>
-                    <NavLink
-                      to="/daily-tamil"
-                      onClick={onClose}
-                      className="block py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition"
-                    >
-                      • Grammar Academy
-                    </NavLink>
-                  </div>
-                )}
-              </div>
-
-              {/* Games & Puzzles dropdown */}
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setGamesOpen(!gamesOpen)}
-                  className="w-full flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition"
-                >
-                  <div className="flex items-center gap-3">
-                    <Gamepad2 size={18} />
-                    <span>Games &amp; Puzzles</span>
-                  </div>
-                  <ChevronDown
-                    size={16}
-                    className={`transition-transform text-slate-400 ${gamesOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-
-                {gamesOpen && (
-                  <div className="pl-9 pr-2 py-1 space-y-1">
-                    <NavLink
-                      to="/word-games"
-                      onClick={onClose}
-                      className={({ isActive }) =>
-                        `block py-1.5 px-2.5 rounded-lg text-xs font-medium transition ${
-                          isActive && location.search.includes("sentence")
-                            ? "bg-blue-50 text-blue-700 font-bold"
-                            : "text-slate-500 hover:text-slate-800"
-                        }`
-                      }
-                    >
-                      • Word Games (Scramble &amp; Guess)
-                    </NavLink>
-                    <NavLink
-                      to="/word-games?tab=search"
-                      onClick={onClose}
-                      className="block py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition"
-                    >
-                      • Word Search &amp; Crossword
-                    </NavLink>
-                    <NavLink
-                      to="/word-games?tab=sentence"
-                      onClick={onClose}
-                      className="block py-1.5 px-2.5 rounded-lg text-xs font-medium text-slate-500 hover:text-slate-800 transition"
-                    >
-                      • Grammar Games
-                    </NavLink>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION: MY PROGRESS */}
-          <div>
-            <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              MY PROGRESS
-            </p>
-            <nav className="space-y-1">
-              <NavLink
-                to="/leaderboard"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-blue-600 text-white font-semibold"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
-              >
-                <div className="flex items-center gap-3">
-                  <Sparkles size={18} />
-                  <span>My Progress</span>
-                </div>
-              </NavLink>
-
-              <NavLink
-                to="/leaderboard"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-blue-600 text-white font-semibold"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
-              >
-                <div className="flex items-center gap-3">
-                  <Trophy size={18} />
-                  <span>Leaderboard</span>
-                </div>
-              </NavLink>
-
-              <NavLink
-                to="/leaderboard"
-                onClick={onClose}
-                className="flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 transition"
-              >
-                <div className="flex items-center gap-3">
-                  <Trophy size={18} className="text-amber-500" />
-                  <span>Badges &amp; Achievements</span>
-                </div>
-              </NavLink>
-            </nav>
-          </div>
-
-          {/* SECTION: PERSONAL */}
-          <div>
-            <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              PERSONAL
-            </p>
-            <nav className="space-y-1">
-              <NavLink
-                to="/my-library"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-blue-600 text-white font-semibold"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
-              >
-                <div className="flex items-center gap-3">
-                  <Bookmark size={18} />
-                  <span>My Library</span>
-                </div>
-              </NavLink>
-
-              <NavLink
-                to="/notifications"
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-                    isActive
-                      ? "bg-blue-600 text-white font-semibold"
-                      : "text-slate-700 hover:bg-slate-100"
-                  }`
-                }
-              >
-                <div className="flex items-center gap-3">
-                  <Bell size={18} />
-                  <span>Notifications</span>
-                </div>
-              </NavLink>
-            </nav>
-          </div>
-
-          {/* SECTION: ADMINISTRATION */}
           {isAdmin && (
-            <div>
+            <div className="pt-4 mt-4 border-t" style={{ borderColor: "var(--border)" }}>
               <p className="mb-2 px-3 text-[11px] font-bold uppercase tracking-wider text-slate-400">
                 ADMINISTRATION
               </p>
-              <nav className="space-y-1">
-                <NavLink
-                  to="/admin/broadcast"
-                  onClick={onClose}
-                  className={({ isActive }) =>
-                    `flex items-center justify-between rounded-xl px-3.5 py-2 text-sm font-medium transition ${
-                      isActive
-                        ? "bg-blue-600 text-white font-semibold"
-                        : "text-slate-700 hover:bg-slate-100"
-                    }`
-                  }
-                >
-                  <div className="flex items-center gap-3">
-                    <Shield size={18} />
-                    <span>Admin Panel</span>
-                  </div>
-                </NavLink>
-              </nav>
+              <NavLink
+                to="/admin"
+                onClick={onClose}
+                className={({ isActive }) =>
+                  `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition ${
+                    isActive
+                      ? "bg-indigo-600 text-white shadow-sm"
+                      : "text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                  }`
+                }
+              >
+                <Shield size={18} />
+                <span>Admin Studio</span>
+              </NavLink>
             </div>
           )}
-        </div>
+        </nav>
 
-        {/* Footer info & Logout */}
-        <div className="mt-8 pt-4 border-t border-slate-100 space-y-3">
+        {/* Footer */}
+        <div className="mt-6 pt-4 border-t" style={{ borderColor: "var(--border)" }}>
           {currentUser ? (
-            <div className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 p-2.5">
+            <div className="flex items-center justify-between rounded-xl border p-2.5" style={{ borderColor: "var(--border)", backgroundColor: "var(--surface-secondary)" }}>
               <div className="flex items-center gap-2 overflow-hidden">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold bg-blue-600 text-white">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold bg-indigo-600 text-white">
                   {currentUser.role?.[0]?.toUpperCase() || "U"}
                 </div>
                 <div className="truncate text-xs">
-                  <p className="font-semibold text-slate-800 truncate">{currentUser.role || "Member"}</p>
+                  <p className="font-semibold truncate">{currentUser.role || "Learner"}</p>
                   <p className="text-[10px] text-slate-400">Active</p>
                 </div>
               </div>
               <button
                 onClick={handleLogout}
                 title="Log out"
-                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition"
+                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-700 transition"
               >
                 <LogOut size={16} />
               </button>
@@ -421,7 +176,7 @@ export default function Sidebar({ open, onClose }: SidebarProps) {
             <NavLink
               to="/login"
               onClick={onClose}
-              className="flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold bg-blue-600 text-white shadow-sm transition hover:bg-blue-700"
+              className="flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold bg-indigo-600 text-white shadow-sm transition hover:bg-indigo-700"
             >
               <LogIn size={16} />
               Log In

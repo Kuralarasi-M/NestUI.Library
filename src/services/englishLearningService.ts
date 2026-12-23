@@ -1,6 +1,4 @@
-import { getLoggedInUser } from "./authServices";
-
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://localhost:7062";
+import { apiRequest } from "./apiClient";
 
 export interface DailyWord {
   id: number;
@@ -8,6 +6,7 @@ export interface DailyWord {
   word: string;
   partOfSpeech?: string;
   meaning: string;
+  tamilMeaning?: string;
   exampleSentence?: string;
   phonetic?: string;
   audioUrl?: string;
@@ -19,39 +18,85 @@ export interface DailyBatchResponse {
   date: string;
   timezone: string;
   words: DailyWord[];
+  notice?: string;
 }
 
-export async function getDailyWords(): Promise<DailyBatchResponse> {
-  const user = getLoggedInUser();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  if (user?.token) {
-    headers["Authorization"] = `Bearer ${user.token}`;
-  }
-
-  const response = await fetch(`${API_BASE_URL}/api/EnglishLearning/DailyWords`, {
-    headers,
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to load Daily Words: ${response.statusText}`);
-  }
-
-  return response.json();
+export interface AdminVocabularyWord {
+  id: number;
+  word: string;
+  partOfSpeech?: string;
+  meaning: string;
+  tamilMeaning?: string;
+  exampleSentence?: string;
+  phonetic?: string;
+  audioUrl?: string;
+  difficulty: string;
+  fetchStatus: "Pending" | "Completed" | "Failed";
+  fetchAttempts: number;
+  lastFetchAttemptAt?: string;
+  lastFetchError?: string;
+  isActive: boolean;
+  isPublished: boolean;
+  createdAt: string;
 }
 
-export async function markWordLearned(wordId: number): Promise<boolean> {
-  const user = getLoggedInUser();
-  if (!user?.token) return false;
+export const getDailyWords = () =>
+  apiRequest<DailyBatchResponse>("/api/EnglishLearning/DailyWords");
 
-  const response = await fetch(`${API_BASE_URL}/api/EnglishLearning/Words/${wordId}/learned`, {
+export const markWordAsLearned = (wordId: number) =>
+  apiRequest<{ success: boolean; message: string }>(
+    `/api/EnglishLearning/Words/${wordId}/learned`,
+    { method: "POST" }
+  );
+
+export const getAdminWords = (fetchStatus?: string, search?: string) => {
+  const params = new URLSearchParams();
+  if (fetchStatus && fetchStatus !== "All") params.set("fetchStatus", fetchStatus);
+  if (search) params.set("search", search);
+  const qs = params.toString();
+  return apiRequest<AdminVocabularyWord[]>(`/api/EnglishLearning/Admin/Words${qs ? `?${qs}` : ""}`);
+};
+
+export const addAdminWord = (payload: {
+  word: string;
+  tamilMeaning?: string;
+  difficulty: string;
+  isActive: boolean;
+}) =>
+  apiRequest<AdminVocabularyWord>("/api/EnglishLearning/Admin/Words", {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${user.token}`,
-    },
+    body: JSON.stringify(payload),
   });
 
-  return response.ok;
-}
+export const updateAdminWord = (
+  id: number,
+  payload: {
+    tamilMeaning?: string;
+    meaning?: string;
+    partOfSpeech?: string;
+    exampleSentence?: string;
+    phonetic?: string;
+    difficulty?: string;
+    isActive?: boolean;
+  }
+) =>
+  apiRequest<AdminVocabularyWord>(`/api/EnglishLearning/Admin/Words/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+
+export const retryAdminWordFetch = (id: number) =>
+  apiRequest<AdminVocabularyWord>(`/api/EnglishLearning/Admin/Words/${id}/retry`, {
+    method: "POST",
+  });
+
+export const deleteAdminWord = (id: number) =>
+  apiRequest<{ success: boolean }>(`/api/EnglishLearning/Admin/Words/${id}`, {
+    method: "DELETE",
+  });
+
+export const runDailyWordJob = () =>
+  apiRequest<{ fetchedCount: number; batchDate: string; publishedWordsCount: number }>(
+    "/api/EnglishLearning/Admin/RunJob",
+    { method: "POST" }
+  );

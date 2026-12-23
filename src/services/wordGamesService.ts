@@ -1,100 +1,91 @@
-import { getLoggedInUser } from "./authServices";
+import { apiRequest } from "./apiClient";
 
-const BACKEND_URL = import.meta.env.VITE_API_BASE_URL || "https://localhost:7062";
+export interface WordScrambleChallenge {
+  id: number;
+  scrambledWord: string;
+  hint: string;
+  letterCount: number;
+  points: number;
+}
 
-export interface SentenceBuilderGame {
+export interface GuessWordChallenge {
+  id: number;
+  definition: string;
+  partOfSpeech: string;
+  letterCount: number;
+  clues: string[];
+  basePoints: number;
+}
+
+export interface WordMatchingChallenge {
+  id: number;
+  words: string[];
+  meanings: string[];
+  pointsPerMatch: number;
+}
+
+export interface SentenceBuilderChallenge {
   id: number;
   theme: string;
-  targetSentence: string;
   scrambledWords: string[];
   hint: string;
   points: number;
 }
 
-export interface GuessTheWordGame {
+export interface FillInTheBlankChallenge {
   id: number;
-  word: string;
-  definition: string;
-  partOfSpeech: string;
-  clues: string[];
-  maxHints: number;
-  basePoints: number;
-}
-
-export interface WordSearchGame {
-  id: number;
-  theme: string;
-  stage: number;
-  difficulty: "Easy" | "Medium" | "Hard" | "Master";
-  gridSize: number;
-  grid: string[][];
-  wordsToFind: string[];
+  sentenceWithBlank: string;
+  hint: string;
+  options: string[];
   points: number;
 }
 
-export interface SubmitGameScoreResponse {
+export interface GameDailyStatus {
+  playedToday: number;
+  dailyLimit: number;
+  remainingToday: number;
+}
+
+export interface SubmitGameAnswerResponse {
+  isCorrect: boolean;
+  correctAnswer?: string;
   pointsEarned: number;
   totalPoints: number;
-  wordSearchStage: number;
+  currentStreak: number;
+  longestStreak: number;
+  playedToday: number;
+  dailyLimit: number;
+  limitReached: boolean;
+  newBadgesUnlocked: string[];
   message: string;
 }
 
-export interface UserWordGameProgress {
-  wordSearchStage: number;
-  totalPoints: number;
-}
+export const getGameDailyStatus = () =>
+  apiRequest<GameDailyStatus>("/api/WordGames/Status");
 
-function getAuthHeaders(): HeadersInit {
-  const user = getLoggedInUser();
-  const headers: Record<string, string> = {
-    "Content-Type": "application/json",
-  };
-  if (user?.token) {
-    headers["Authorization"] = `Bearer ${user.token}`;
-  }
-  return headers;
-}
+export const getWordScrambleGames = () =>
+  apiRequest<WordScrambleChallenge[]>("/api/WordGames/WordScramble");
 
-export async function getSentenceBuilderGames(): Promise<SentenceBuilderGame[]> {
-  const res = await fetch(`${BACKEND_URL}/api/WordGames/SentenceBuilder`);
-  if (!res.ok) throw new Error("Failed to load Sentence Builder games");
-  return res.json();
-}
+export const getGuessWordGames = () =>
+  apiRequest<GuessWordChallenge[]>("/api/WordGames/GuessTheWord");
 
-export async function getGuessTheWordGames(): Promise<GuessTheWordGame[]> {
-  const res = await fetch(`${BACKEND_URL}/api/WordGames/GuessTheWord`);
-  if (!res.ok) throw new Error("Failed to load Guess The Word games");
-  return res.json();
-}
+export const getWordMatchingGame = () =>
+  apiRequest<WordMatchingChallenge>("/api/WordGames/WordMatching");
 
-export async function getWordSearchGame(theme = "literature", stage?: number): Promise<WordSearchGame> {
-  const url = stage
-    ? `${BACKEND_URL}/api/WordGames/WordSearch?theme=${encodeURIComponent(theme)}&stage=${stage}`
-    : `${BACKEND_URL}/api/WordGames/WordSearch?theme=${encodeURIComponent(theme)}`;
-  const res = await fetch(url, { headers: getAuthHeaders() });
-  if (!res.ok) throw new Error("Failed to load Word Search game");
-  return res.json();
-}
+export const getSentenceBuilderGames = () =>
+  apiRequest<SentenceBuilderChallenge[]>("/api/WordGames/SentenceBuilder");
 
-export async function getUserWordGameProgress(): Promise<UserWordGameProgress> {
-  const res = await fetch(`${BACKEND_URL}/api/WordGames/UserProgress`, {
-    headers: getAuthHeaders(),
-  });
-  if (!res.ok) return { wordSearchStage: 1, totalPoints: 0 };
-  return res.json();
-}
+export const getFillInTheBlanksGames = () =>
+  apiRequest<FillInTheBlankChallenge[]>("/api/WordGames/FillInTheBlanks");
 
-export async function submitGameScore(
-  gameType: "sentence-builder" | "guess-word" | "word-search",
-  pointsEarned: number,
-  details: string,
-  completedStage?: number
-): Promise<SubmitGameScoreResponse> {
-  const res = await fetch(`${BACKEND_URL}/api/WordGames/SubmitScore`, {
+export const submitGameAnswer = (payload: {
+  gameType: string;
+  challengeId: number;
+  answer?: string;
+  matches?: Record<string, string>;
+  hintsUsed?: number;
+}) =>
+  apiRequest<SubmitGameAnswerResponse>("/api/WordGames/Submit", {
     method: "POST",
-    headers: getAuthHeaders(),
-    body: JSON.stringify({ gameType, pointsEarned, details, completedStage }),
+    body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error("Failed to submit score");
-  return res.json();
-}

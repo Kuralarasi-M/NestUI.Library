@@ -19,6 +19,9 @@ export interface LoginResponse {
   token?: string;
   role?: string;
   userId?: string;
+  isFirstLogin?: boolean;
+  welcomeTitle?: string;
+  welcomeMessage?: string;
 }
 
 export interface RegisterResponse {
