@@ -48,3 +48,8 @@ export const deleteKnowledgeItem = (id: number) =>
   apiRequest<{ success: boolean }>(`/api/DailyKnowledge/Admin/${id}`, {
     method: "DELETE",
   });
+
+export const syncTodayKnowledge = () =>
+  apiRequest<{ date: string; syncedCount: number }>("/api/DailyKnowledge/Admin/Sync", {
+    method: "POST",
+  });

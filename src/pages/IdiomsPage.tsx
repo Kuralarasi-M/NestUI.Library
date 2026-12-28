@@ -87,7 +87,7 @@ export default function IdiomsPage({ onOpenMenu }: IdiomsPageProps) {
               className="rounded-xl bg-white text-purple-700 px-5 py-2.5 text-xs font-bold inline-flex items-center gap-1.5 hover:bg-purple-50 transition"
             >
               <CheckCircle2 size={15} />
-              {completed ? "Practiced (+10 pts)" : "Mark Today's Idiom Practiced"}
+              {completed ? "Practiced (+15 pts)" : "Mark Today's Idiom Practiced (+15 pts)"}
             </button>
           </section>
         ) : (

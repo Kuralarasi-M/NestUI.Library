@@ -100,3 +100,32 @@ export const runDailyWordJob = () =>
     "/api/EnglishLearning/Admin/RunJob",
     { method: "POST" }
   );
+
+export const regenerateTodayBatch = () =>
+  apiRequest<DailyBatchResponse>(
+    "/api/EnglishLearning/Admin/RegenerateTodayBatch",
+    { method: "POST" }
+  );
+
+export interface BulkWordImportItem {
+  word: string;
+  definition?: string;
+  meaning?: string;
+  tamilMeaning?: string;
+  difficulty?: string;
+}
+
+export interface BulkWordImportResult {
+  addedCount: number;
+  skippedDuplicateCount: number;
+  invalidCount: number;
+}
+
+export const bulkImportAdminWords = (
+  items: BulkWordImportItem[],
+  markAsCompleted = true
+) =>
+  apiRequest<BulkWordImportResult>("/api/EnglishLearning/Admin/Words/BulkImport", {
+    method: "POST",
+    body: JSON.stringify({ items, markAsCompleted }),
+  });

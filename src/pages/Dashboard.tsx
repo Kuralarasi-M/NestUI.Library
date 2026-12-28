@@ -173,7 +173,8 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
               <p className="text-xs uppercase font-bold tracking-wider" style={{ color: "var(--text-secondary)" }}>Total Points</p>
               <p className="text-3xl font-black mt-1 text-amber-500">{stats?.totalPoints ?? 0}</p>
               <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                {stats?.completedActivityToday ? "Today's goal active ✓" : "Complete an activity today"}
+                Today: {stats?.todayPointsEarned ?? 0}/{stats?.dailyPointsCap ?? 110} pts
+                {stats?.dailyGoalCompleted ? " • Daily Goal ✓" : ""}
               </p>
             </div>
             <Trophy className="w-10 h-10 text-amber-500" />
@@ -195,72 +196,94 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
           </div>
         </div>
 
-        {/* Today's 3 Words */}
-        <section className="rounded-3xl border p-6 shadow-xs space-y-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
-              <h2 className="text-lg font-extrabold">Today&apos;s 3 English Words</h2>
-              <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
-                {learnedTodayCount}/{dailyWords.length} Learned
-              </span>
+        {/* 1. Today's Learning (Main Priority) */}
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">
+                Main Priority · Core Habit (50 pts)
+              </p>
+              <h2 className="text-xl font-black">Today&apos;s Learning</h2>
             </div>
-            <button
-              onClick={() => navigate("/daily-words")}
-              className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
-            >
-              Open Lesson <ArrowRight size={14} />
-            </button>
+            <span className={`text-xs font-bold px-3 py-1 rounded-full ${
+              stats?.dailyGoalCompleted
+                ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                : "bg-amber-500/15 text-amber-600 dark:text-amber-400"
+            }`}>
+              {stats?.dailyGoalCompleted
+                ? "2 Words + 1 Idiom Complete (+15 bonus ✓)"
+                : "Complete 2 Words + 1 Idiom for +15 bonus"}
+            </span>
           </div>
 
-          {loading ? (
-            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Loading today&apos;s words...</p>
-          ) : dailyWords.length === 0 ? (
-            <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-              No daily words published yet. Admins can add words in Admin Studio.
-            </p>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              {dailyWords.map((w) => (
-                <div
-                  key={w.id}
-                  className="rounded-2xl border p-4 space-y-2"
-                  style={{ backgroundColor: "var(--surface-secondary)", borderColor: "var(--border)" }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="text-lg font-extrabold">{w.word}</span>
-                    <button
-                      onClick={() => speakWord(w.word)}
-                      title="Listen"
-                      className="p-1.5 rounded-lg hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
-                    >
-                      <Volume2 size={16} />
-                    </button>
-                  </div>
-                  {w.phonetic && (
-                    <p className="text-xs font-mono" style={{ color: "var(--text-secondary)" }}>
-                      {w.phonetic} {w.partOfSpeech ? `• ${w.partOfSpeech}` : ""}
-                    </p>
-                  )}
-                  <p className="text-xs leading-relaxed line-clamp-2">{w.meaning}</p>
-                  {w.tamilMeaning && (
-                    <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
-                      {w.tamilMeaning}
-                    </p>
-                  )}
-                </div>
-              ))}
+          <section className="rounded-3xl border p-6 shadow-xs space-y-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-lg font-extrabold">2 Daily Words</h3>
+                <span className="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 font-bold">
+                  {learnedTodayCount}/{dailyWords.length} Learned · 20 pts
+                </span>
+              </div>
+              <button
+                onClick={() => navigate("/daily-words")}
+                className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1"
+              >
+                Open Lesson <ArrowRight size={14} />
+              </button>
             </div>
-          )}
-        </section>
 
-        {/* Idiom of the Day + Daily Knowledge */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Idiom */}
-          <div className="rounded-3xl border p-6 shadow-xs flex flex-col justify-between space-y-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
-            <div className="space-y-2">
+            {loading ? (
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Loading today&apos;s words...</p>
+            ) : dailyWords.length === 0 ? (
+              <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+                No daily words published yet. Admins can add words in Admin Studio.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {dailyWords.map((w) => (
+                  <div
+                    key={w.id}
+                    className="rounded-2xl border p-4 space-y-2"
+                    style={{ backgroundColor: "var(--surface-secondary)", borderColor: "var(--border)" }}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className="text-lg font-extrabold">{w.word}</span>
+                      <button
+                        onClick={() => speakWord(w.word)}
+                        title="Listen"
+                        className="p-1.5 rounded-lg hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400"
+                      >
+                        <Volume2 size={16} />
+                      </button>
+                    </div>
+                    {w.phonetic && (
+                      <p className="text-xs font-mono" style={{ color: "var(--text-secondary)" }}>
+                        {w.phonetic} {w.partOfSpeech ? `• ${w.partOfSpeech}` : ""}
+                      </p>
+                    )}
+                    <p className="text-xs leading-relaxed line-clamp-2">{w.meaning}</p>
+                    {w.tamilMeaning && (
+                      <p className="text-xs font-semibold text-indigo-600 dark:text-indigo-400">
+                        {w.tamilMeaning}
+                      </p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Idiom of the Day (Primary) */}
+          <div className="rounded-3xl border p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+            <div className="space-y-1.5">
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">
-                <MessageSquareQuote size={16} /> Today&apos;s Idiom
+                <MessageSquareQuote size={16} /> Idiom of the Day · 15 pts
+                {stats?.todayIdiomPracticed && (
+                  <span className="rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 px-2 py-0.5 text-[10px]">
+                    Practiced ✓
+                  </span>
+                )}
               </div>
               {todayIdiom ? (
                 <>
@@ -280,50 +303,50 @@ export default function Dashboard({ onOpenMenu }: DashboardProps) {
             </div>
             <button
               onClick={() => navigate("/idioms")}
-              className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline flex items-center gap-1"
+              className="shrink-0 rounded-xl bg-purple-600 px-4 py-2.5 text-xs font-bold text-white hover:bg-purple-700 transition flex items-center gap-1.5"
             >
               Practice Idiom <ArrowRight size={14} />
             </button>
           </div>
-
-          {/* Daily Quote or Knowledge */}
-          <div className="rounded-3xl border p-6 shadow-xs flex flex-col justify-between space-y-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
-            <div className="space-y-2">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
-                <Lightbulb size={16} /> Daily Knowledge
-              </div>
-              {todayKnowledge ? (
-                <>
-                  <h3 className="text-base font-extrabold">{todayKnowledge.title}</h3>
-                  <p className="text-xs leading-relaxed line-clamp-3" style={{ color: "var(--text-secondary)" }}>
-                    {todayKnowledge.content}
-                  </p>
-                </>
-              ) : (
-                <p className="text-xs" style={{ color: "var(--text-secondary)" }}>No knowledge highlight today.</p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate("/knowledge")}
-              className="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
-            >
-              Explore Daily Knowledge <ArrowRight size={14} />
-            </button>
-          </div>
         </div>
 
-        {/* Quick Access to Games */}
+        {/* 2. Additional Learning */}
+        <div className="rounded-3xl border p-6 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+          <div className="space-y-1.5">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+              <Lightbulb size={16} /> Additional Learning · Daily Knowledge (+5 pts/item, up to 10 pts)
+            </div>
+            {todayKnowledge ? (
+              <>
+                <h3 className="text-base font-extrabold">{todayKnowledge.title}</h3>
+                <p className="text-xs leading-relaxed line-clamp-2" style={{ color: "var(--text-secondary)" }}>
+                  {todayKnowledge.content}
+                </p>
+              </>
+            ) : (
+              <p className="text-xs" style={{ color: "var(--text-secondary)" }}>Short facts, quotes, and useful English information.</p>
+            )}
+          </div>
+          <button
+            onClick={() => navigate("/knowledge")}
+            className="shrink-0 text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center gap-1"
+          >
+            Explore Daily Knowledge <ArrowRight size={14} />
+          </button>
+        </div>
+
+        {/* 3. Play & Practice */}
         <section
           className="rounded-3xl p-6 sm:p-8 text-white shadow-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
           style={{ background: "linear-gradient(135deg, #4F46E5 0%, #0EA5E9 100%)" }}
         >
           <div className="space-y-1.5">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-100">
-              <Gamepad2 size={16} /> Quick Practice
+              <Gamepad2 size={16} /> Play &amp; Practice (Up to 50 pts/day)
             </div>
-            <h2 className="text-2xl font-black">English Learning Games</h2>
+            <h2 className="text-2xl font-black">Daily Mini Games</h2>
             <p className="text-xs sm:text-sm text-sky-100 max-w-xl">
-              Sharpen your vocabulary and grammar with Word Scramble, Guess the Word, Word Matching, Sentence Arrangement, Fill in the Blanks, and Idiom Guessing.
+              Practice your vocabulary with Match Meaning (15 pts), Guess the Word (15 pts), and Sentence Order (20 pts).
             </p>
           </div>
           <button

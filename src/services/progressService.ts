@@ -25,6 +25,11 @@ export interface UserGamificationStats {
   completedActivityToday: boolean;
   learnedWordsCount: number;
   gamesPlayedCount: number;
+  todayWordsLearned?: number;
+  todayIdiomPracticed?: boolean;
+  dailyGoalCompleted?: boolean;
+  todayPointsEarned?: number;
+  dailyPointsCap?: number;
   badges: BadgeItem[];
 }
 
@@ -34,6 +39,9 @@ export interface LearningActivityResponse {
   currentStreak: number;
   longestStreak: number;
   streakIncrementedToday: boolean;
+  dailyGoalBonusAwarded?: boolean;
+  bonusPointsEarned?: number;
+  message?: string;
   newBadgesUnlocked: string[];
 }
 

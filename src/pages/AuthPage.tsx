@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Mail, Lock, User, ArrowRight, LoaderCircle, Eye, EyeOff } from "lucide-react";
+import { apiRequest } from "../services/apiClient";
 import { loginUser, registerUser, saveLoggedInUser } from "../services/authServices";
 import { syncFcmToken } from "../services/fcmService";
 
@@ -16,6 +17,11 @@ export default function AuthPage() {
   const [successMsg, setSuccessMsg] = useState("");
 
   const navigate = useNavigate();
+
+  useEffect(() => {
+    // Warm up the backend server connection before the user submits login/register
+    apiRequest("/api/Health").catch(() => {});
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

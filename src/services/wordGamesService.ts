@@ -89,3 +89,21 @@ export const submitGameAnswer = (payload: {
     method: "POST",
     body: JSON.stringify(payload),
   });
+
+export type FeaturedGameId = "match-meaning" | "guess-word" | "sentence-order";
+
+export interface DailyGameWord {
+  id: number;
+  word: string;
+  englishMeaning: string;
+  tamilMeaning: string;
+  exampleSentence: string;
+}
+
+export interface DailyGamePack {
+  featuredGame: FeaturedGameId;
+  words: DailyGameWord[];
+}
+
+export const getDailyGamePack = () =>
+  apiRequest<DailyGamePack>("/api/games/daily-pack");

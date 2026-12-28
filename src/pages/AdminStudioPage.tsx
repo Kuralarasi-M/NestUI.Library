@@ -1,18 +1,17 @@
-import { useEffect, useState } from "react";
-import { Shield, Menu, RefreshCw, Plus, Trash2, Play, Send } from "lucide-react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { Shield, Menu, RefreshCw, Plus, Play, Send, Upload, ArrowRight } from "lucide-react";
 import { getLoggedInUser } from "../services/authServices";
 import {
-  getAdminWords,
   addAdminWord,
-  updateAdminWord,
-  retryAdminWordFetch,
-  deleteAdminWord,
+  bulkImportAdminWords,
   runDailyWordJob,
-  type AdminVocabularyWord,
+  regenerateTodayBatch,
+  type BulkWordImportItem,
 } from "../services/englishLearningService";
-import { getAdminIdioms, createIdiom, deleteIdiom, type IdiomPhrase } from "../services/idiomsService";
-import { getAdminLetters, createLetterLesson, deleteLetterLesson, type LetterLesson } from "../services/lettersService";
-import { getAdminKnowledge, createKnowledgeItem, deleteKnowledgeItem, type DailyKnowledgeItem, type KnowledgeCategory } from "../services/knowledgeService";
+import { bulkImportAdminIdioms, createIdiom, type BulkIdiomImportItem } from "../services/idiomsService";
+import { createLetterLesson } from "../services/lettersService";
+import { createKnowledgeItem, syncTodayKnowledge, type KnowledgeCategory } from "../services/knowledgeService";
 import { sendBroadcastNotification } from "../services/notificationService";
 
 interface AdminStudioPageProps {
@@ -22,6 +21,7 @@ interface AdminStudioPageProps {
 type AdminTab = "words" | "idioms" | "letters" | "knowledge" | "broadcast";
 
 export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
+  const navigate = useNavigate();
   const user = getLoggedInUser();
   const isAdmin = user?.role?.toLowerCase() === "admin";
 
@@ -29,40 +29,29 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
   const [statusMsg, setStatusMsg] = useState("");
 
   // Words state
-  const [words, setWords] = useState<AdminVocabularyWord[]>([]);
   const [newWord, setNewWord] = useState("");
   const [newWordTamil, setNewWordTamil] = useState("");
   const [newWordDiff, setNewWordDiff] = useState("Medium");
-  const [editingTamilId, setEditingTamilId] = useState<number | null>(null);
-  const [editingTamilVal, setEditingTamilVal] = useState("");
+  const [showBulkImport, setShowBulkImport] = useState(false);
+  const [bulkJsonText, setBulkJsonText] = useState("");
+  const [bulkMarkCompleted, setBulkMarkCompleted] = useState(true);
+  const [bulkImporting, setBulkImporting] = useState(false);
 
   // Idioms state
-  const [idioms, setIdioms] = useState<IdiomPhrase[]>([]);
   const [idiomForm, setIdiomForm] = useState({ phrase: "", englishMeaning: "", tamilMeaning: "", exampleSentence: "", conversationUsage: "", difficulty: "Medium" });
+  const [showBulkIdiomImport, setShowBulkIdiomImport] = useState(false);
+  const [bulkIdiomJsonText, setBulkIdiomJsonText] = useState("");
+  const [bulkIdiomImporting, setBulkIdiomImporting] = useState(false);
 
   // Letters state
-  const [letters, setLetters] = useState<LetterLesson[]>([]);
   const [letterForm, setLetterForm] = useState({ letter: "", pronunciation: "", exampleWords: "", explanation: "", activityPrompt: "", activityAnswer: "", displayOrder: 1 });
 
   // Knowledge state
-  const [knowledge, setKnowledge] = useState<DailyKnowledgeItem[]>([]);
   const [knowledgeForm, setKnowledgeForm] = useState<{ title: string; content: string; category: KnowledgeCategory }>({ title: "", content: "", category: "DailyQuote" });
 
   // Broadcast state
   const [bcTitle, setBcTitle] = useState("");
   const [bcMsg, setBcMsg] = useState("");
-
-  async function loadTab(currentTab: AdminTab) {
-    if (!isAdmin) return;
-    if (currentTab === "words") setWords(await getAdminWords());
-    if (currentTab === "idioms") setIdioms(await getAdminIdioms());
-    if (currentTab === "letters") setLetters(await getAdminLetters());
-    if (currentTab === "knowledge") setKnowledge(await getAdminKnowledge());
-  }
-
-  useEffect(() => {
-    loadTab(tab).catch(() => {});
-  }, [tab]);
 
   if (!isAdmin) {
     return (
@@ -90,16 +79,32 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
               <Shield className="w-7 h-7 text-indigo-600 dark:text-indigo-400" /> Admin Studio
             </h1>
           </div>
-          <button
-            onClick={async () => {
-              const res = await runDailyWordJob();
-              setStatusMsg(`Job completed: fetched ${res.fetchedCount} words, batch ${res.batchDate} has ${res.publishedWordsCount} word(s).`);
-              loadTab("words");
-            }}
-            className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-700"
-          >
-            <Play size={14} /> Run Dictionary &amp; Daily Batch Job
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={async () => {
+                const res = await runDailyWordJob();
+                setStatusMsg(`Job completed: fetched ${res.fetchedCount} words, batch ${res.batchDate} has ${res.publishedWordsCount} word(s).`);
+              }}
+              className="px-4 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-700"
+            >
+              <Play size={14} /> Run Dictionary &amp; Daily Batch Job
+            </button>
+            <button
+              onClick={async () => {
+                if (!window.confirm("Replace today's published words with 3 new words from your library?")) return;
+                try {
+                  const res = await regenerateTodayBatch();
+                  const names = res.words.map((w) => w.word).join(", ");
+                  setStatusMsg(`Replaced today's batch (${res.date}): ${names || "No eligible words left."}`);
+                } catch (err: any) {
+                  setStatusMsg(err?.message || "Failed to regenerate today's batch.");
+                }
+              }}
+              className="px-4 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-amber-700"
+            >
+              <RefreshCw size={14} /> Regenerate Today&apos;s Words
+            </button>
+          </div>
         </div>
 
         {statusMsg && (
@@ -136,7 +141,6 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
                   setNewWord("");
                   setNewWordTamil("");
                   setStatusMsg("Word added as Pending for dictionary fetch.");
-                  loadTab("words");
                 } catch (err: any) {
                   setStatusMsg(err?.message || "Failed to add word.");
                 }
@@ -156,67 +160,117 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
               </button>
             </form>
 
-            <div className="space-y-2">
-              {words.map((w) => (
-                <div key={w.id} className="rounded-2xl border p-4 flex flex-wrap items-center justify-between gap-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-extrabold">{w.word}</span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        w.fetchStatus === "Completed" ? "bg-emerald-500/15 text-emerald-500" :
-                        w.fetchStatus === "Failed" ? "bg-rose-500/15 text-rose-500" : "bg-amber-500/15 text-amber-500"
-                      }`}>
-                        {w.fetchStatus} ({w.fetchAttempts}/5)
-                      </span>
-                      {w.isPublished && <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">Published</span>}
-                    </div>
-                    <p className="text-xs mt-1" style={{ color: "var(--text-secondary)" }}>
-                      {w.meaning || w.lastFetchError || "Waiting for dictionary fetch..."}
-                    </p>
-                    {editingTamilId === w.id ? (
-                      <div className="flex gap-2 mt-2">
-                        <input value={editingTamilVal} onChange={(e) => setEditingTamilVal(e.target.value)} className="rounded-lg border px-2 py-1 text-xs" style={{ backgroundColor: "var(--input-bg)", borderColor: "var(--border)" }} />
-                        <button
-                          onClick={async () => {
-                            await updateAdminWord(w.id, { tamilMeaning: editingTamilVal });
-                            setEditingTamilId(null);
-                            loadTab("words");
-                          }}
-                          className="px-2.5 py-1 rounded-lg bg-indigo-600 text-white text-xs font-bold"
-                        >
-                          Save
-                        </button>
-                      </div>
-                    ) : (
-                      <p className="text-xs text-indigo-600 dark:text-indigo-400 mt-1 cursor-pointer" onClick={() => { setEditingTamilId(w.id); setEditingTamilVal(w.tamilMeaning || ""); }}>
-                        Tamil: {w.tamilMeaning || "Click to add Tamil meaning"}
-                      </p>
-                    )}
+            <div className="rounded-3xl border p-5 space-y-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold">Bulk Import Words (JSON)</h2>
+                  <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                    Supports arrays or categorized JSON objects with <code>word</code> and <code>definition</code>. Duplicates are skipped automatically.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkImport((prev) => !prev)}
+                  className="px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <Upload size={14} /> {showBulkImport ? "Hide Importer" : "Open JSON Importer"}
+                </button>
+              </div>
+
+              {showBulkImport && (
+                <div className="space-y-3 pt-2">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <label className="px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer" style={{ borderColor: "var(--border)" }}>
+                      Choose .json file
+                      <input
+                        type="file"
+                        accept=".json,application/json"
+                        className="hidden"
+                        onChange={async (e) => {
+                          const file = e.target.files?.[0];
+                          if (!file) return;
+                          setBulkJsonText(await file.text());
+                        }}
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={bulkMarkCompleted}
+                        onChange={(e) => setBulkMarkCompleted(e.target.checked)}
+                      />
+                      Use JSON definitions immediately (ready for daily batches without dictionary API)
+                    </label>
                   </div>
 
-                  <div className="flex items-center gap-2">
-                    {w.fetchStatus !== "Completed" && (
-                      <button
-                        onClick={async () => { await retryAdminWordFetch(w.id); loadTab("words"); }}
-                        className="px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1"
-                        style={{ borderColor: "var(--border)" }}
-                      >
-                        <RefreshCw size={13} /> Retry Fetch
-                      </button>
-                    )}
-                    <button
-                      onClick={async () => { await updateAdminWord(w.id, { isActive: !w.isActive }); loadTab("words"); }}
-                      className="px-3 py-1.5 rounded-xl border text-xs font-bold"
-                      style={{ borderColor: "var(--border)" }}
-                    >
-                      {w.isActive ? "Active" : "Inactive"}
-                    </button>
-                    <button onClick={async () => { await deleteAdminWord(w.id); loadTab("words"); }} className="p-2 text-rose-500 hover:bg-rose-500/10 rounded-xl">
-                      <Trash2 size={15} />
-                    </button>
-                  </div>
+                  <textarea
+                    rows={6}
+                    value={bulkJsonText}
+                    onChange={(e) => setBulkJsonText(e.target.value)}
+                    placeholder='Paste JSON here, e.g. { "intermediate_everyday_words": [{ "word": "Abandon", "definition": "leave behind permanently" }] }'
+                    className="w-full rounded-xl border p-3 text-xs font-mono"
+                    style={{ backgroundColor: "var(--input-bg)", borderColor: "var(--border)" }}
+                  />
+
+                  <button
+                    type="button"
+                    disabled={bulkImporting || !bulkJsonText.trim()}
+                    onClick={async () => {
+                      try {
+                        setBulkImporting(true);
+                        const parsed = JSON.parse(bulkJsonText);
+                        const rawEntries: unknown[] = Array.isArray(parsed)
+                          ? parsed
+                          : Object.values(parsed).flatMap((val) => (Array.isArray(val) ? val : []));
+
+                        const rawList: BulkWordImportItem[] = rawEntries
+                          .map((entry) =>
+                            typeof entry === "string"
+                              ? { word: entry }
+                              : (entry as BulkWordImportItem)
+                          )
+                          .filter((entry) => entry && typeof entry.word === "string" && entry.word.trim().length > 0);
+
+                        if (rawList.length === 0) {
+                          setStatusMsg("No word entries found in the provided JSON.");
+                          return;
+                        }
+
+                        const res = await bulkImportAdminWords(rawList, bulkMarkCompleted);
+                        setStatusMsg(
+                          `Bulk import complete: ${res.addedCount} added, ${res.skippedDuplicateCount} duplicate(s) skipped, ${res.invalidCount} invalid.`
+                        );
+                        setBulkJsonText("");
+                        setShowBulkImport(false);
+                      } catch (err: any) {
+                        setStatusMsg(err?.message || "Invalid JSON or import failed.");
+                      } finally {
+                        setBulkImporting(false);
+                      }
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-50"
+                  >
+                    {bulkImporting ? "Importing..." : "Import Words"}
+                  </button>
                 </div>
-              ))}
+              )}
+            </div>
+
+            <div className="rounded-3xl border p-5 flex flex-wrap items-center justify-between gap-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div>
+                <h2 className="text-sm font-bold">Manage All Vocabulary Words</h2>
+                <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  View, search, filter, edit Tamil meanings, retry dictionary fetches, or delete words on a dedicated page.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/words")}
+                className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-indigo-700"
+              >
+                View All Words <ArrowRight size={14} />
+              </button>
             </div>
           </div>
         )}
@@ -229,7 +283,7 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
                 e.preventDefault();
                 await createIdiom({ ...idiomForm, isActive: true });
                 setIdiomForm({ phrase: "", englishMeaning: "", tamilMeaning: "", exampleSentence: "", conversationUsage: "", difficulty: "Medium" });
-                loadTab("idioms");
+                setStatusMsg("Idiom added.");
               }}
               className="rounded-3xl border p-5 space-y-3"
               style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
@@ -244,18 +298,110 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
               <button type="submit" className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Add Idiom</button>
             </form>
 
-            <div className="space-y-2">
-              {idioms.map((i) => (
-                <div key={i.id} className="rounded-2xl border p-4 flex items-center justify-between" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
-                  <div>
-                    <p className="font-bold">{i.phrase}</p>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>{i.englishMeaning}</p>
-                  </div>
-                  <button onClick={async () => { await deleteIdiom(i.id); loadTab("idioms"); }} className="p-2 text-rose-500">
-                    <Trash2 size={15} />
+            <div className="rounded-3xl border p-5 space-y-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-sm font-bold">Bulk Import Idioms (JSON)</h2>
+                  <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                    Supports arrays or categorized JSON objects with <code>phrase</code> and <code>englishMeaning</code> (or <code>meaning</code>/<code>definition</code>). Duplicates are skipped.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowBulkIdiomImport((prev) => !prev)}
+                  className="px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <Upload size={14} /> {showBulkIdiomImport ? "Hide Importer" : "Open JSON Importer"}
+                </button>
+              </div>
+
+              {showBulkIdiomImport && (
+                <div className="space-y-3 pt-2">
+                  <label className="inline-block px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer" style={{ borderColor: "var(--border)" }}>
+                    Choose .json file
+                    <input
+                      type="file"
+                      accept=".json,application/json"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file) return;
+                        setBulkIdiomJsonText(await file.text());
+                      }}
+                    />
+                  </label>
+
+                  <textarea
+                    rows={6}
+                    value={bulkIdiomJsonText}
+                    onChange={(e) => setBulkIdiomJsonText(e.target.value)}
+                    placeholder='Paste JSON here, e.g. [{ "phrase": "Break the ice", "englishMeaning": "To start a friendly conversation", "tamilMeaning": "...", "exampleSentence": "..." }]'
+                    className="w-full rounded-xl border p-3 text-xs font-mono"
+                    style={{ backgroundColor: "var(--input-bg)", borderColor: "var(--border)" }}
+                  />
+
+                  <button
+                    type="button"
+                    disabled={bulkIdiomImporting || !bulkIdiomJsonText.trim()}
+                    onClick={async () => {
+                      try {
+                        setBulkIdiomImporting(true);
+                        const parsed = JSON.parse(bulkIdiomJsonText);
+                        const rawEntries: any[] = Array.isArray(parsed)
+                          ? parsed
+                          : Object.values(parsed).flatMap((val) => (Array.isArray(val) ? val : []));
+
+                        const rawList: BulkIdiomImportItem[] = rawEntries
+                          .map((entry) => ({
+                            phrase: String(entry?.phrase ?? entry?.idiom ?? "").trim(),
+                            englishMeaning: String(entry?.englishMeaning ?? entry?.meaning ?? entry?.definition ?? "").trim(),
+                            tamilMeaning: entry?.tamilMeaning ? String(entry.tamilMeaning).trim() : undefined,
+                            exampleSentence: entry?.exampleSentence ? String(entry.exampleSentence).trim() : undefined,
+                            conversationUsage: entry?.conversationUsage ? String(entry.conversationUsage).trim() : undefined,
+                            difficulty: entry?.difficulty ? String(entry.difficulty).trim() : undefined,
+                          }))
+                          .filter((entry) => entry.phrase.length > 0 && entry.englishMeaning.length > 0);
+
+                        if (rawList.length === 0) {
+                          setStatusMsg("No valid idiom entries found in the provided JSON.");
+                          return;
+                        }
+
+                        const res = await bulkImportAdminIdioms(rawList);
+                        setStatusMsg(
+                          `Idioms bulk import complete: ${res.addedCount} added, ${res.skippedDuplicateCount} duplicate(s) skipped, ${res.invalidCount} invalid.`
+                        );
+                        setBulkIdiomJsonText("");
+                        setShowBulkIdiomImport(false);
+                      } catch (err: any) {
+                        setStatusMsg(err?.message || "Invalid JSON or idioms import failed.");
+                      } finally {
+                        setBulkIdiomImporting(false);
+                      }
+                    }}
+                    className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold disabled:opacity-50"
+                  >
+                    {bulkIdiomImporting ? "Importing..." : "Import Idioms"}
                   </button>
                 </div>
-              ))}
+              )}
+            </div>
+
+            <div className="rounded-3xl border p-5 flex flex-wrap items-center justify-between gap-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div>
+                <h2 className="text-sm font-bold">Manage All Idioms &amp; Phrases</h2>
+                <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  View, search, and delete idioms on a dedicated page.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/idioms")}
+                className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-indigo-700"
+              >
+                View All Idioms <ArrowRight size={14} />
+              </button>
             </div>
           </div>
         )}
@@ -267,8 +413,8 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
               onSubmit={async (e) => {
                 e.preventDefault();
                 await createLetterLesson({ ...letterForm, isActive: true });
-                setLetterForm({ letter: "", pronunciation: "", exampleWords: "", explanation: "", activityPrompt: "", activityAnswer: "", displayOrder: letters.length + 2 });
-                loadTab("letters");
+                setLetterForm((prev) => ({ letter: "", pronunciation: "", exampleWords: "", explanation: "", activityPrompt: "", activityAnswer: "", displayOrder: prev.displayOrder + 1 }));
+                setStatusMsg("Letter lesson added.");
               }}
               className="rounded-3xl border p-5 space-y-3"
               style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
@@ -286,18 +432,20 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
               <button type="submit" className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Add Letter Lesson</button>
             </form>
 
-            <div className="space-y-2">
-              {letters.map((l) => (
-                <div key={l.id} className="rounded-2xl border p-4 flex items-center justify-between" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
-                  <div>
-                    <p className="font-bold">Letter {l.letter} ({l.pronunciation})</p>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>{l.exampleWords}</p>
-                  </div>
-                  <button onClick={async () => { await deleteLetterLesson(l.id); loadTab("letters"); }} className="p-2 text-rose-500">
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
+            <div className="rounded-3xl border p-5 flex flex-wrap items-center justify-between gap-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div>
+                <h2 className="text-sm font-bold">Manage All Letter Lessons</h2>
+                <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  View, search, and delete letter lessons on a dedicated page.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => navigate("/admin/letters")}
+                className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-indigo-700"
+              >
+                View All Letters <ArrowRight size={14} />
+              </button>
             </div>
           </div>
         )}
@@ -310,7 +458,7 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
                 e.preventDefault();
                 await createKnowledgeItem({ ...knowledgeForm, isActive: true });
                 setKnowledgeForm({ title: "", content: "", category: "DailyQuote" });
-                loadTab("knowledge");
+                setStatusMsg("Knowledge item added.");
               }}
               className="rounded-3xl border p-5 space-y-3"
               style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
@@ -327,18 +475,36 @@ export default function AdminStudioPage({ onOpenMenu }: AdminStudioPageProps) {
               <button type="submit" className="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold">Add Knowledge Item</button>
             </form>
 
-            <div className="space-y-2">
-              {knowledge.map((k) => (
-                <div key={k.id} className="rounded-2xl border p-4 flex items-center justify-between" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
-                  <div>
-                    <p className="font-bold">{k.title} <span className="text-xs font-normal text-amber-500">({k.category})</span></p>
-                    <p className="text-xs" style={{ color: "var(--text-secondary)" }}>{k.content}</p>
-                  </div>
-                  <button onClick={async () => { await deleteKnowledgeItem(k.id); loadTab("knowledge"); }} className="p-2 text-rose-500">
-                    <Trash2 size={15} />
-                  </button>
-                </div>
-              ))}
+            <div className="rounded-3xl border p-5 flex flex-wrap items-center justify-between gap-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div>
+                <h2 className="text-sm font-bold">Manage All Daily Knowledge</h2>
+                <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
+                  View, search, and delete daily knowledge items on a dedicated page.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const res = await syncTodayKnowledge();
+                      setStatusMsg(`Knowledge synced for ${res.date}: ${res.syncedCount} item(s) updated from 3rd-party APIs.`);
+                    } catch (err: any) {
+                      setStatusMsg(err?.message || "Failed to sync daily knowledge.");
+                    }
+                  }}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-emerald-700"
+                >
+                  <RefreshCw size={14} /> Sync Today&apos;s Knowledge
+                </button>
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/knowledge")}
+                  className="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold flex items-center gap-1.5 hover:bg-indigo-700"
+                >
+                  View All Knowledge <ArrowRight size={14} />
+                </button>
+              </div>
             </div>
           </div>
         )}

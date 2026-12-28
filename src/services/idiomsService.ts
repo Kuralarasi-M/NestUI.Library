@@ -39,3 +39,24 @@ export const deleteIdiom = (id: number) =>
   apiRequest<{ success: boolean }>(`/api/Idioms/Admin/${id}`, {
     method: "DELETE",
   });
+
+export interface BulkIdiomImportItem {
+  phrase: string;
+  englishMeaning: string;
+  tamilMeaning?: string;
+  exampleSentence?: string;
+  conversationUsage?: string;
+  difficulty?: string;
+}
+
+export interface BulkIdiomImportResult {
+  addedCount: number;
+  skippedDuplicateCount: number;
+  invalidCount: number;
+}
+
+export const bulkImportAdminIdioms = (items: BulkIdiomImportItem[]) =>
+  apiRequest<BulkIdiomImportResult>("/api/Idioms/Admin/BulkImport", {
+    method: "POST",
+    body: JSON.stringify({ items }),
+  });

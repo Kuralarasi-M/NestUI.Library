@@ -19,6 +19,10 @@ import ProgressPage from "./pages/ProgressPage";
 import ProfilePage from "./pages/ProfilePage";
 import NotificationsPage from "./pages/NotificationsPage";
 import AdminStudioPage from "./pages/AdminStudioPage";
+import AdminAllWordsPage from "./pages/AdminAllWordsPage";
+import AdminAllIdiomsPage from "./pages/AdminAllIdiomsPage";
+import AdminAllLettersPage from "./pages/AdminAllLettersPage";
+import AdminAllKnowledgePage from "./pages/AdminAllKnowledgePage";
 import NotFoundPage from "./pages/NotFoundPage";
 import AuthPage from "./pages/AuthPage";
 import { getLoggedInUser } from "./services/authServices";
@@ -59,6 +63,10 @@ const ProgressRoute = withMenu(ProgressPage);
 const ProfileRoute = withMenu(ProfilePage);
 const NotificationsRoute = withMenu(NotificationsPage);
 const AdminRoute = withMenu(AdminStudioPage);
+const AdminAllWordsRoute = withMenu(AdminAllWordsPage);
+const AdminAllIdiomsRoute = withMenu(AdminAllIdiomsPage);
+const AdminAllLettersRoute = withMenu(AdminAllLettersPage);
+const AdminAllKnowledgeRoute = withMenu(AdminAllKnowledgePage);
 const NotFoundRoute = withMenu(NotFoundPage);
 
 export default function App() {
@@ -121,6 +129,10 @@ export default function App() {
           <Route path="/profile" element={<ProfileRoute />} />
           <Route path="/notifications" element={<NotificationsRoute />} />
           <Route path="/admin" element={<AdminRoute />} />
+          <Route path="/admin/words" element={<AdminAllWordsRoute />} />
+          <Route path="/admin/idioms" element={<AdminAllIdiomsRoute />} />
+          <Route path="/admin/letters" element={<AdminAllLettersRoute />} />
+          <Route path="/admin/knowledge" element={<AdminAllKnowledgeRoute />} />
           <Route path="*" element={<NotFoundRoute />} />
         </Route>
       </Routes>
