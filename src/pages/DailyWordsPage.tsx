@@ -83,7 +83,7 @@ export default function DailyWordsPage({ onOpenMenu }: DailyWordsPageProps) {
                 <Sparkles size={14} /> Daily Vocabulary ({batch?.timezone || "Asia/Kolkata"})
               </div>
               <h1 className="text-2xl sm:text-3xl font-black flex items-center gap-2.5 mt-1">
-                <BookOpen className="w-7 h-7 text-indigo-600 dark:text-indigo-400" /> Daily 3 English Words
+                <BookOpen className="w-7 h-7 text-indigo-600 dark:text-indigo-400" /> Daily 2 English Words
               </h1>
             </div>
           </div>
